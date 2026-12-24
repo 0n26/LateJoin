@@ -1,0 +1,9 @@
+{
+  "name": "LateJoinFixed",
+  "version_number": "0.2.0",
+  "website_url": "https://github.com/0n26/LateJoin",
+  "description": "Fork of Rebateman's LateJoin with compatibility fixes for R.E.P.O. v0.5.4: friends can join your lobby in the truck after the shop. Original author: Rebateman.",
+  "dependencies": [
+    "BepInEx-BepInExPack-5.4.2305"
+  ]
+}

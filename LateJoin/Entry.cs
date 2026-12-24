@@ -11,7 +11,10 @@ using UnityEngine;
 
 namespace LateJoin
 {
-    [BepInPlugin("rebateman.latejoin", MOD_NAME, "0.1.2")]
+    // Fork of Rebateman/LateJoin (https://github.com/Rebateman/LateJoin), GPL-3.0.
+    // Original author: Rebateman (nickklmao). This fork only fixes compatibility
+    // with R.E.P.O. v0.5.4; the plugin GUID is kept for compatibility.
+    [BepInPlugin("rebateman.latejoin", MOD_NAME, "0.2.0")]
     internal sealed class Entry : BaseUnityPlugin
     {
         private const string MOD_NAME = "Late Join";
@@ -31,10 +34,15 @@ namespace LateJoin
                 return;
             }
             
-            var runManagerPUN = AccessTools.Field(typeof(RunManager), "runManagerPUN").GetValue(self);
-            var runManagerPhotonView = AccessTools.Field(typeof(RunManagerPUN), "photonView").GetValue(runManagerPUN) as PhotonView;
-            
-            PhotonNetwork.RemoveBufferedRPCs(runManagerPhotonView!.ViewID);
+            var runManagerPUN = AccessTools.Field(typeof(RunManager), "runManagerPUN")?.GetValue(self);
+            var runManagerPhotonView = runManagerPUN == null
+                ? null
+                : AccessTools.Field(typeof(RunManagerPUN), "photonView")?.GetValue(runManagerPUN) as PhotonView;
+
+            if (runManagerPhotonView != null)
+                PhotonNetwork.RemoveBufferedRPCs(runManagerPhotonView.ViewID);
+            else
+                logger.LogWarning("[LateJoin] runManagerPUN/photonView not found; buffered RPCs not cleared.");
 
             foreach (var photonView in FindObjectsOfType<PhotonView>())
             {
@@ -48,12 +56,12 @@ namespace LateJoin
             
             var canJoin = SemiFunc.RunIsLobbyMenu() || SemiFunc.RunIsLobby(); // SemiFunc.RunIsShop()
             
-            if (canJoin)
-                SteamManager.instance.UnlockLobby();
-            else
-                SteamManager.instance.LockLobby();
-            
-            PhotonNetwork.CurrentRoom.IsOpen = canJoin;
+            SetLobbyOpen(canJoin);
+
+            if (PhotonNetwork.CurrentRoom != null)
+                PhotonNetwork.CurrentRoom.IsOpen = canJoin;
+
+            logger.LogInfo($"[LateJoin] ChangeLevel done: canJoin={canJoin} (lobbyMenu={SemiFunc.RunIsLobbyMenu()}, truck={SemiFunc.RunIsLobby()}, shop={SemiFunc.RunIsShop()})");
         }
 
         private static void PlayerAvatar_SpawnHook(Action<PlayerAvatar, Vector3, Quaternion> orig, PlayerAvatar self, Vector3 position, Quaternion rotation)
@@ -66,7 +74,7 @@ namespace LateJoin
         
         private static void LevelGenerator_StartHook(Action<LevelGenerator> orig, LevelGenerator self)
         {
-            if (PhotonNetwork.IsMasterClient && SemiFunc.RunIsShop() || SemiFunc.RunIsLobby())
+            if (PhotonNetwork.IsMasterClient && (SemiFunc.RunIsShop() || SemiFunc.RunIsLobby()))
                 PhotonNetwork.RemoveBufferedRPCs(self.PhotonView.ViewID);
             
             orig.Invoke(self);
@@ -76,14 +84,27 @@ namespace LateJoin
         {
             orig.Invoke(self);
 
-            if (!PhotonNetwork.IsMasterClient && !SemiFunc.RunIsLobby() || !SemiFunc.RunIsShop())
+            if (!PhotonNetwork.IsMasterClient || (!SemiFunc.RunIsLobby() && !SemiFunc.RunIsShop()))
                 return;
             
             self.photonView.RPC("LoadingLevelAnimationCompletedRPC", RpcTarget.AllBuffered);
         }
 
+        private static bool clearCacheUnavailableLogged;
+
         private static void ClearPhotonCache(PhotonView photonView)
         {
+            if (removeFilterFieldInfo == null || keyByteSevenFieldInfo == null ||
+                serverCleanOptionsFieldInfo == null || raiseEventInternalMethodInfo == null)
+            {
+                if (!clearCacheUnavailableLogged)
+                {
+                    clearCacheUnavailableLogged = true;
+                    logger.LogWarning("[LateJoin] PhotonNetwork cache internals not found; skipping cache clear (late join may sync stale RPCs).");
+                }
+                return;
+            }
+
             var removeFilter = removeFilterFieldInfo.GetValue(null) as Hashtable;
             var keyByteSeven = keyByteSevenFieldInfo.GetValue(null);
             var serverCleanOptions = serverCleanOptionsFieldInfo.GetValue(null) as RaiseEventOptions;
@@ -93,19 +114,79 @@ namespace LateJoin
             raiseEventInternalMethodInfo.Invoke(null, [(byte) 202, removeFilter, serverCleanOptions, SendOptions.SendReliable]);
         }
         
+        private static void SetLobbyOpen(bool open)
+        {
+            try
+            {
+                var steam = SteamManager.instance;
+                if (steam == null)
+                {
+                    logger.LogWarning("[LateJoin] SteamManager.instance is null; lobby lock state unchanged.");
+                    return;
+                }
+
+                // R.E.P.O. 0.4+/0.5.x: UnlockLobby(bool _open). Older builds: UnlockLobby().
+                var unlock = AccessTools.Method(typeof(SteamManager), "UnlockLobby", new[] { typeof(bool) })
+                             ?? AccessTools.Method(typeof(SteamManager), "UnlockLobby", Type.EmptyTypes);
+                var lockMethod = AccessTools.Method(typeof(SteamManager), "LockLobby", Type.EmptyTypes);
+
+                if (open)
+                    unlock?.Invoke(steam, unlock.GetParameters().Length == 1 ? new object[] { true } : null);
+                else
+                    lockMethod?.Invoke(steam, null);
+            }
+            catch (Exception e)
+            {
+                logger.LogWarning($"[LateJoin] Failed to {(open ? "unlock" : "lock")} Steam lobby: {e.Message}");
+            }
+        }
+
+        private static void CheckApi(string label, object? member)
+            => logger.LogInfo($"[LateJoin] API check {(member != null ? "OK" : "MISSING")}: {label}");
+
+        private void InstallHook(string label, Type type, string method, Delegate hook)
+        {
+            try
+            {
+                var target = AccessTools.Method(type, method);
+                if (target == null)
+                {
+                    logger.LogError($"[LateJoin] Patch target NOT FOUND: {label}; this hook is disabled, the rest still load.");
+                    return;
+                }
+                new Hook(target, hook);
+                logger.LogInfo($"[LateJoin] Hooked {label}");
+            }
+            catch (Exception e)
+            {
+                logger.LogError($"[LateJoin] Failed to hook {label}: {e.Message}");
+            }
+        }
+
         private void Awake()
         {
-            logger.LogDebug("Hooking `RunManager.ChangeLevel`");
-            new Hook(AccessTools.Method(typeof(RunManager), "ChangeLevel"), RunManager_ChangeLevelHook);
-            
-            logger.LogDebug("Hooking `PlayerAvatar.Spawn`");
-            new Hook(AccessTools.Method(typeof(PlayerAvatar), "Spawn"), PlayerAvatar_SpawnHook);
+            logger.LogInfo("[LateJoin] Fork of Rebateman/LateJoin, compatibility fixes for R.E.P.O. v0.5.4.");
+            CheckApi("RunManager.ChangeLevel", AccessTools.Method(typeof(RunManager), "ChangeLevel"));
+            CheckApi("RunManager.runManagerPUN", AccessTools.Field(typeof(RunManager), "runManagerPUN"));
+            CheckApi("PlayerAvatar.Spawn", AccessTools.Method(typeof(PlayerAvatar), "Spawn"));
+            CheckApi("PlayerAvatar.spawned", AccessTools.Field(typeof(PlayerAvatar), "spawned"));
+            CheckApi("LevelGenerator.Start", AccessTools.Method(typeof(LevelGenerator), "Start"));
+            CheckApi("SteamManager.UnlockLobby(bool)", AccessTools.Method(typeof(SteamManager), "UnlockLobby", new[] { typeof(bool) }));
+            CheckApi("SteamManager.LockLobby", AccessTools.Method(typeof(SteamManager), "LockLobby", Type.EmptyTypes));
+            CheckApi("SemiFunc.RunIsLobby", AccessTools.Method(typeof(SemiFunc), "RunIsLobby", Type.EmptyTypes));
+            CheckApi("SemiFunc.RunIsLobbyMenu", AccessTools.Method(typeof(SemiFunc), "RunIsLobbyMenu", Type.EmptyTypes));
+            CheckApi("SemiFunc.RunIsShop", AccessTools.Method(typeof(SemiFunc), "RunIsShop", Type.EmptyTypes));
+            CheckApi("PhotonNetwork.removeFilter", removeFilterFieldInfo);
+            CheckApi("PhotonNetwork.RaiseEventInternal", raiseEventInternalMethodInfo);
 
-            logger.LogDebug("Hooking `LevelGenerator.Start`");
-            new Hook(AccessTools.Method(typeof(LevelGenerator), "Start"), LevelGenerator_StartHook);
-            
-            logger.LogDebug("Hooking `PlayerAvatar.Start`");
-            new Hook(AccessTools.Method(typeof(PlayerAvatar), "Start"), PlayerAvatar_StartHook);
+            InstallHook("RunManager.ChangeLevel", typeof(RunManager), "ChangeLevel",
+                new Action<Action<RunManager, bool, bool, RunManager.ChangeLevelType>, RunManager, bool, bool, RunManager.ChangeLevelType>(RunManager_ChangeLevelHook));
+            InstallHook("PlayerAvatar.Spawn", typeof(PlayerAvatar), "Spawn",
+                new Action<Action<PlayerAvatar, Vector3, Quaternion>, PlayerAvatar, Vector3, Quaternion>(PlayerAvatar_SpawnHook));
+            InstallHook("LevelGenerator.Start", typeof(LevelGenerator), "Start",
+                new Action<Action<LevelGenerator>, LevelGenerator>(LevelGenerator_StartHook));
+            InstallHook("PlayerAvatar.Start", typeof(PlayerAvatar), "Start",
+                new Action<Action<PlayerAvatar>, PlayerAvatar>(PlayerAvatar_StartHook));
             
             // Since we're not currently loading anything but the shop,
             // hooks below are unnecessary at the moment.
