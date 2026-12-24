@@ -1,4 +1,15 @@
-# LateJoin (fork)
+# LateJoinRevived (fork of LateJoin)
+
+> ## ⚠️ EXPERIMENTAL — UNTESTED IN THE LIVE GAME
+>
+> This is a fork of **LateJoin by Rebateman**, fixed for **R.E.P.O. v0.5.4**
+> and published **before any live multiplayer test**. It compiles cleanly and
+> the hooks are checked at startup, but nobody has yet verified in the real
+> game that a late joiner actually lands in the truck/shop correctly.
+> **Early users are testers.** If something breaks, please open an issue at
+> https://github.com/0n26/LateJoin/issues and attach the host's
+> `BepInEx/LogOutput.log` — the `[LateJoin]` lines show exactly which step
+> failed. Back up your save folder before testing, just in case.
 
 > **This is a fork of [Rebateman/LateJoin](https://github.com/Rebateman/LateJoin)**
 > by the original author **Rebateman** (nickklmao), with the original credits
@@ -75,9 +86,8 @@ Requires BepInExPack with `HideManagerGameObject = true` under `[Chainloader]`
 in `BepInEx/config/BepInEx.cfg` on current game builds. Only the host needs
 the mod.
 
-If this fork is ever published on Thunderstore it will use a distinct package
-name (planned: `LateJoinRevived`) so it does not impersonate the original
-package; it is not published yet.
+On Thunderstore this fork uses the distinct package name `LateJoinRevived`
+so it does not impersonate the original package.
 
 ## Live test checklist (host + a friend without the mod)
 

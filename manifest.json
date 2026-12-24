@@ -2,7 +2,7 @@
     "dependencies": [
         "BepInEx-BepInExPack-5.4.2305"
     ],
-    "description": "Fork of Rebateman's LateJoin with fixes for R.E.P.O. v0.5.4 and configurable join zones (lobby menu, truck, shop; level/arena optional). Original author: Rebateman; zone config after Hiradpi, lobby reopening after Cat-NS.",
+    "description": "EXPERIMENTAL/UNTESTED fork of Rebateman's LateJoin, fixed for R.E.P.O. 0.5.4: friends join late in lobby menu, truck or shop (level/arena optional). Not live-tested yet - early users are testers, please report with host log.",
     "name": "LateJoinRevived",
     "version_number": "0.3.0",
     "website_url": "https://github.com/0n26/LateJoin"

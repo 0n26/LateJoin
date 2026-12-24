@@ -17,7 +17,9 @@ Configurable join zones on top of 0.2.0:
   Cat-NS/LateJoinFixed), so a lobby the game re-locked during generation
   reopens when the zone allows joining.
 - Manifest package name changed to `LateJoinRevived` (distinct from the
-  original and from Cat-NS's LateJoinFixed); not published on Thunderstore.
+  original and from Cat-NS's LateJoinFixed). Published on Thunderstore as
+  **experimental/untested**: no live multiplayer test yet, early users are
+  testers, bug reports with the host's `LogOutput.log` are very welcome.
 
 ## 0.2.0 (fork by 0n26)
 
