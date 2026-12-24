@@ -1,0 +1,35 @@
+name: Feature request
+description: An idea to make late joining better or more configurable.
+title: "[Feature]: "
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem does this solve?
+      description: Describe the situation where late joining is awkward or impossible today.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed solution
+      description: What should the mod do? If it is a new config option, suggest its name and default.
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives considered
+      description: Workarounds you use today, or other mods that do something similar.
+  - type: dropdown
+    id: zone
+    attributes:
+      label: Which zone is this about?
+      options:
+        - Lobby menu
+        - Truck (after the shop)
+        - Shop
+        - Level (mid-run)
+        - Arena
+        - General / all zones

@@ -6,8 +6,9 @@
 > and published **before any live multiplayer test**. It compiles cleanly and
 > the hooks are checked at startup, but nobody has yet verified in the real
 > game that a late joiner actually lands in the truck/shop correctly.
-> **Early users are testers.** If something breaks, please open an issue at
-> https://github.com/0n26/LateJoin/issues and attach the host's
+> **Early users are testers.** If something breaks, please open an issue via
+> the [bug report form](https://github.com/0n26/LateJoin/issues/new/choose)
+> and attach the host's
 > `BepInEx/LogOutput.log` — the `[LateJoin]` lines show exactly which step
 > failed. Back up your save folder before testing, just in case.
 
@@ -107,6 +108,13 @@ so it does not impersonate the original package.
 6. Optional, experimental: set `AllowInLevel=true`, restart, and have the
    friend join mid-level; note voice, upgrades and spawn behaviour.
 7. Send the host's `LogOutput.log` plus the friend's impressions.
+
+## Bug reports
+
+Use the [issue forms](https://github.com/0n26/LateJoin/issues/new/choose) —
+the bug report form asks for the mod/game versions, your role, the join
+zone and the host's `BepInEx/LogOutput.log`, which is what makes a report
+actionable. Feature ideas go through the feature request form.
 
 ---
 

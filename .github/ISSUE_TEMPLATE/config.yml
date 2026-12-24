@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: LateJoinRevived on Thunderstore
+    url: https://thunderstore.io/c/repo/p/0n26/LateJoinRevived/
+    about: Download the latest version and read the experimental/untested notes before reporting.
+  - name: README — config, limitations and test checklist
+    url: https://github.com/0n26/LateJoin#readme
+    about: Zone config defaults, known limitations inherited from the original, and how to test. Please check here first — your question may already be answered.
+  - name: Original LateJoin by Rebateman
+    url: https://github.com/Rebateman/LateJoin
+    about: This is a fork. Bugs in the original design may already be tracked upstream.
