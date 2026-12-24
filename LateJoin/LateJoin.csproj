@@ -6,7 +6,7 @@
         <Product>LateJoin</Product>
         <ProjectDepsFileName>$(MSBuildProjectName).deps.json</ProjectDepsFileName>
         <!-- Change to whatever version you're currently on. -->
-        <Version>0.2.0</Version>
+        <Version>0.3.0</Version>
     </PropertyGroup>
 
     <!-- Project Properties -->
